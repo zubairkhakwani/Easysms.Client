@@ -123,7 +123,6 @@ export default function ProviderProfit() {
                   <th>HeroSms TempNumber</th>
                   <th>HeroSms Mail</th>
                   <th>SmsBower TempNumber</th>
-                  <th>Physical Numbers</th>
                   <th>Proxy Seller Profit</th>
                   <th>Proxy Seller Coupon</th>
                   <th>FiveSim</th>
@@ -146,9 +145,6 @@ export default function ProviderProfit() {
                     </td>
                     <td className="ph-col-cost">
                       {FormatterHelper.formatNumber(r.smsBower_TempNumbers)}%
-                    </td>
-                    <td className="ph-col-cost">
-                      {FormatterHelper.formatCurrency(r.physicalNumbers)}
                     </td>
                     <td className="ph-col-cost">
                       {FormatterHelper.formatNumber(r.proxySeller_Profit)}%

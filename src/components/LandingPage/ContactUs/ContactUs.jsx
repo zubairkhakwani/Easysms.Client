@@ -14,6 +14,7 @@ import { ContactUsSubjects } from "../../../data/Static";
 //Css
 import "./ContactUs.css";
 import SearchableSelect from "../../Shared/SearchableSelect/SearchableSelect";
+import TurnstileWidget from "../../Shared/Turnstile/TurnstileWidget";
 
 function validate(fields) {
   const errors = {};
@@ -53,6 +54,8 @@ export default function ContactUs() {
   });
   const [errors, setErrors] = useState({});
   const [loading, setLoading] = useState(false);
+  const [captchaToken, setCaptchaToken] = useState(null);
+  const [captchaReset, setCaptchaReset] = useState(0);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -67,9 +70,13 @@ export default function ContactUs() {
       setErrors(validationErrors);
       return;
     }
+    if (!captchaToken) {
+      errorToast("Please complete the captcha verification.");
+      return;
+    }
     setLoading(true);
     try {
-      var response = await submit(fields);
+      var response = await submit({ ...fields, captchaToken });
 
       if (response.isSuccess) {
         successTaost(response.message);
@@ -81,12 +88,18 @@ export default function ContactUs() {
           subject: "",
           message: "",
         });
+        setCaptchaToken(null);
+        setCaptchaReset((n) => n + 1);
         navigate("/thankyou");
       } else {
         errorToast(response.message);
+        setCaptchaToken(null);
+        setCaptchaReset((n) => n + 1);
       }
     } catch {
       errorToast("Failed to submit form, please try later.");
+      setCaptchaToken(null);
+      setCaptchaReset((n) => n + 1);
     } finally {
       setLoading(false);
     }
@@ -321,11 +334,13 @@ export default function ContactUs() {
 
             <div className="cf-divider" />
 
+            <TurnstileWidget onToken={setCaptchaToken} resetSignal={captchaReset} />
+
             {/* Submit */}
             <button
               className="cf-btn"
               onClick={handleSubmit}
-              disabled={loading}
+              disabled={loading || !captchaToken}
             >
               {loading ? (
                 <>

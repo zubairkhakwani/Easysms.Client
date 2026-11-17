@@ -60,6 +60,8 @@ export default function Navbar() {
       if (response.isSuccess) {
         successTaost(responseMessage);
         handleCloseModal();
+        logout();
+        navigate("/login");
       } else {
         errorToast(responseMessage);
       }

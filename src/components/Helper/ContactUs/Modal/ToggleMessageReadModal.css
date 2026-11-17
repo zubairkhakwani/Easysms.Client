@@ -65,9 +65,15 @@
   border: 1px solid var(--accent-green-border);
 }
 
-.cm-icon-wrap.unread {
+.cm-icon-wrap.unread,
+.cm-icon-wrap.warning {
   background: var(--accent-orange-subtle);
   border: 1px solid var(--accent-orange-border);
+}
+
+.cm-icon-wrap.success {
+  background: var(--accent-green-subtle);
+  border: 1px solid var(--accent-green-border);
 }
 
 .cm-icon {

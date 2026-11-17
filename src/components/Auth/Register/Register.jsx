@@ -18,6 +18,7 @@ import { getStoredReferral, clearStoredReferral } from "../../../helper/Referral
 
 //Modal
 import PhoneNudgeModal from "../../Helper/Auth/Modals/PhoneNudgeModal";
+import TurnstileWidget from "../../Shared/Turnstile/TurnstileWidget";
 
 //Css
 import "./Register.css";
@@ -49,6 +50,8 @@ export default function Register() {
   const [loading, setLoading] = useState(false);
   const [passwordVisible, setPasswordVisibile] = useState(false);
   const [showPhoneNudge, setShowPhoneNudge] = useState(false);
+  const [captchaToken, setCaptchaToken] = useState(null);
+  const [captchaReset, setCaptchaReset] = useState(0);
 
   const handleBlur = (e) => {
     const { name, value } = e.target;
@@ -85,6 +88,11 @@ export default function Register() {
       return;
     }
 
+    if (!captchaToken) {
+      errorToast("Please complete the captcha verification.");
+      return;
+    }
+
     if (!formData.phoneNumber) {
       setShowPhoneNudge(true);
       return;
@@ -103,6 +111,11 @@ export default function Register() {
   }
 
   async function handleRegisterUser() {
+    if (!captchaToken) {
+      errorToast("Please complete the captcha verification.");
+      return;
+    }
+
     setLoading(true);
     try {
       const referral = getStoredReferral();
@@ -110,6 +123,7 @@ export default function Register() {
         ...formData,
         referredByCode: referral.referredByCode,
         source: referral.source,
+        captchaToken,
       });
       let responseMessage = response.message;
       if (response.isSuccess) {
@@ -136,6 +150,8 @@ export default function Register() {
           navigate("/login");
         }
       } else {
+        setCaptchaToken(null);
+        setCaptchaReset((n) => n + 1);
         if (response.data?.errorKey) {
           setErrors({ [response.data.errorKey]: responseMessage });
         } else {
@@ -143,6 +159,8 @@ export default function Register() {
         }
       }
     } catch {
+      setCaptchaToken(null);
+      setCaptchaReset((n) => n + 1);
       errorToast("Failed to register, please try later.");
     } finally {
       setLoading(false);
@@ -365,7 +383,13 @@ export default function Register() {
             )}
           </div>
 
-          <button type="submit" className="register-btn" disabled={loading}>
+          <TurnstileWidget onToken={setCaptchaToken} resetSignal={captchaReset} />
+
+          <button
+            type="submit"
+            className="register-btn"
+            disabled={loading || !captchaToken}
+          >
             {loading ? (
               <div className="ph-spinner ph-spinner-thick ph-spinner--light" />
             ) : (

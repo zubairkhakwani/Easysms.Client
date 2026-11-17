@@ -186,6 +186,29 @@ export const configurePhysicalNumberStatus = async (httpRequest) => {
   return response.data;
 };
 
+export const addPhysicalNumberCountry = async (httpRequest) => {
+  const response = await httpClient.post(
+    "/api/providers/physical-countries",
+    httpRequest,
+  );
+  return response.data;
+};
+
+export const updatePhysicalNumberCountry = async (httpRequest) => {
+  const response = await httpClient.put(
+    "/api/providers/physical-countries",
+    httpRequest,
+  );
+  return response.data;
+};
+
+export const deletePhysicalNumberCountry = async (id) => {
+  const response = await httpClient.delete(
+    `/api/providers/physical-countries/${id}`,
+  );
+  return response.data;
+};
+
 export const configureUsdPkrRateSettings = async (httpRequest) => {
   const response = await httpClient.post(
     "/api/providers/usd-pkr-rate",

@@ -155,3 +155,9 @@
   bottom: var(--space-3);
   cursor: pointer;
 }
+
+.turnstile-wrap {
+  display: flex;
+  justify-content: center;
+  min-height: 65px;
+}

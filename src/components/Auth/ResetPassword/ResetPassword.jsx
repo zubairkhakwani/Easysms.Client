@@ -4,6 +4,7 @@ import { useNavigate, useLocation, Link } from "react-router-dom";
 
 //Services
 import { resetPassword } from "../../../services/Auth/AuthService";
+import TokenService from "../../../services/Token/TokenService";
 
 //Toaster
 import { errorToast } from "../../../helper/Toaster";
@@ -79,6 +80,7 @@ export default function ResetPassword() {
       });
 
       if (response.isSuccess) {
+        TokenService.removeToken();
         setSuccess(true);
       } else {
         errorToast(response.message);

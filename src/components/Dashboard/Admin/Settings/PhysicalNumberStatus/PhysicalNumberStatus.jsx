@@ -1,14 +1,23 @@
 //React
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 
 //Services
 import {
   getPhysicalNumberStatus,
   configurePhysicalNumberStatus,
+  addPhysicalNumberCountry,
+  updatePhysicalNumberCountry,
+  deletePhysicalNumberCountry,
 } from "../../../../../services/Provider/ProviderService";
 
 //Helper
 import { errorToast, successTaost } from "../../../../../helper/Toaster";
+import { FormatterHelper } from "../../../../../helper/FormatterHelper";
+import { modalKeys } from "../../../../../data/Static";
+
+//Modals
+import UpsertPhysicalNumberCountryModal from "../../../../Helper/PhysicalNumber/Modal/UpsertPhysicalNumberCountryModal";
+import DeletePhysicalNumberCountryModal from "../../../../Helper/PhysicalNumber/Modal/DeletePhysicalNumberCountryModal";
 
 //Css
 import "./PhysicalNumberStatus.css";
@@ -17,9 +26,10 @@ const COUNTRY_FLAGS = {
   USA: "🇺🇸",
   CAN: "🇨🇦",
   GBR: "🇬🇧",
+  "USA VIRTUAL": "🇺🇸",
 };
 
-function Toggle({ checked, onChange, size }) {
+function Toggle({ checked, onChange, size, disabled }) {
   return (
     <button
       type="button"
@@ -27,6 +37,7 @@ function Toggle({ checked, onChange, size }) {
         size === "lg" ? "pns-toggle--lg" : ""
       }`}
       onClick={onChange}
+      disabled={disabled}
       aria-pressed={checked}
     >
       <span className="pns-toggle-knob" />
@@ -37,24 +48,20 @@ function Toggle({ checked, onChange, size }) {
 export default function PhysicalNumberStatus() {
   const [premiumLinksActive, setPremiumLinksActive] = useState(false);
   const [countries, setCountries] = useState([]);
-  const [initialSnapshot, setInitialSnapshot] = useState("");
-
   const [isLoading, setIsLoading] = useState(false);
-  const [isSaving, setIsSaving] = useState(false);
-
-  function snapshotOf(premium, list) {
-    return JSON.stringify({
-      premium,
-      countries: list.map((c) => [c.countryId, c.physicalLinksActive]),
-    });
-  }
+  const [isSavingMaster, setIsSavingMaster] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [modal, setModal] = useState("");
+  const [selectedCountry, setSelectedCountry] = useState(null);
 
   function applyStatus(data) {
-    const premium = data?.premiumNumberLinksActive ?? false;
-    const list = data?.countries ?? [];
-    setPremiumLinksActive(premium);
-    setCountries(list);
-    setInitialSnapshot(snapshotOf(premium, list));
+    setPremiumLinksActive(data?.premiumNumberLinksActive ?? false);
+    setCountries(
+      (data?.countries ?? []).map((c) => ({
+        ...c,
+        sellingPrice: Number(c.sellingPrice ?? 0),
+      })),
+    );
   }
 
   async function loadStatus() {
@@ -67,7 +74,7 @@ export default function PhysicalNumberStatus() {
         errorToast(response.message);
       }
     } catch {
-      errorToast("Failed to load physical number status.");
+      errorToast("Failed to load physical number countries.");
     } finally {
       setIsLoading(false);
     }
@@ -77,82 +84,130 @@ export default function PhysicalNumberStatus() {
     loadStatus();
   }, []);
 
-  function toggleCountry(countryId) {
-    setCountries((prev) =>
-      prev.map((c) =>
-        c.countryId === countryId
-          ? { ...c, physicalLinksActive: !c.physicalLinksActive }
-          : c,
-      ),
-    );
+  function openAdd() {
+    setSelectedCountry(null);
+    setModal(modalKeys.physicalNumberCountryUpsert);
   }
 
-  const hasChanges = useMemo(
-    () => snapshotOf(premiumLinksActive, countries) !== initialSnapshot,
-    [premiumLinksActive, countries, initialSnapshot],
-  );
+  function openEdit(country) {
+    setSelectedCountry(country);
+    setModal(modalKeys.physicalNumberCountryUpsert);
+  }
 
-  const activeCount = useMemo(
-    () => countries.filter((c) => c.physicalLinksActive).length,
-    [countries],
-  );
+  function openDelete(country) {
+    setSelectedCountry(country);
+    setModal(modalKeys.physicalNumberCountryDelete);
+  }
 
-  async function handleSave() {
-    setIsSaving(true);
+  function closeModal() {
+    setModal("");
+    setSelectedCountry(null);
+  }
+
+  async function handleMasterToggle() {
+    const next = !premiumLinksActive;
+    setIsSavingMaster(true);
     try {
-      const request = {
-        premiumNumberLinksActive: premiumLinksActive,
+      const response = await configurePhysicalNumberStatus({
+        premiumNumberLinksActive: next,
         countries: countries.map((c) => ({
-          countryId: c.countryId,
+          id: c.id,
           physicalLinksActive: c.physicalLinksActive,
+          sellingPrice: Number(c.sellingPrice),
         })),
-      };
-
-      const response = await configurePhysicalNumberStatus(request);
+      });
       if (response.isSuccess) {
-        successTaost(response.message);
+        successTaost(
+          next
+            ? "Physical number links are now available."
+            : "Physical number links are paused.",
+        );
         applyStatus(response.data);
       } else {
         errorToast(response.message);
       }
     } catch {
-      errorToast("Failed to update physical number status.");
+      errorToast("Failed to update physical number links.");
     } finally {
-      setIsSaving(false);
+      setIsSavingMaster(false);
     }
   }
+
+  async function handleUpsertConfirm(payload) {
+    setIsSubmitting(true);
+    try {
+      const isEdit = Boolean(selectedCountry?.id);
+      const response = isEdit
+        ? await updatePhysicalNumberCountry({
+            ...payload,
+            id: selectedCountry.id,
+          })
+        : await addPhysicalNumberCountry(payload);
+
+      if (response.isSuccess) {
+        successTaost(response.message);
+        applyStatus(response.data);
+        closeModal();
+      } else {
+        errorToast(response.message);
+      }
+    } catch {
+      errorToast(
+        selectedCountry
+          ? "Failed to update country."
+          : "Failed to add country.",
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
+  }
+
+  async function handleDeleteConfirm() {
+    if (!selectedCountry?.id) return;
+    setIsSubmitting(true);
+    try {
+      const response = await deletePhysicalNumberCountry(selectedCountry.id);
+      if (response.isSuccess) {
+        successTaost(response.message);
+        applyStatus(response.data);
+        closeModal();
+      } else {
+        errorToast(response.message);
+      }
+    } catch {
+      errorToast("Failed to delete country.");
+    } finally {
+      setIsSubmitting(false);
+    }
+  }
+
+  const activeCount = countries.filter((c) => c.physicalLinksActive).length;
 
   return (
     <div className="pns-page">
       <div className="pns-panel">
         <div className="pns-panel-header">
           <div>
-            <h2 className="pns-title">Physical Number Status</h2>
+            <h2 className="pns-title">Physical Number Countries</h2>
             <p className="pns-sub">
-              Control availability of premium numbers with links
-              (non-refundable). Turning a country off hides its link option;
-              pausing the master switch shows it disabled everywhere.
+              Choose which countries you sell physical numbers for, set the
+              customer price for each one, and turn countries on or off.
             </p>
           </div>
           <button
-            className={`pns-save-btn ${hasChanges ? "pns-save-btn--dirty" : ""}`}
-            onClick={handleSave}
-            disabled={isLoading || isSaving || !hasChanges}
+            type="button"
+            className="pns-save-btn pns-save-btn--dirty"
+            onClick={openAdd}
+            disabled={isLoading}
           >
-            {isSaving ? (
-              <div className="ph-spinner ph-spinner-thick ph-spinner--light" />
-            ) : hasChanges ? (
-              "Save changes"
-            ) : (
-              "Saved"
-            )}
+            Add country
           </button>
         </div>
 
         {isLoading ? (
           <div className="pns-state-row">
             <div className="ph-spinner" />
-            <span className="pns-state-text">Fetching status…</span>
+            <span className="pns-state-text">Loading countries…</span>
           </div>
         ) : (
           <>
@@ -170,7 +225,7 @@ export default function PhysicalNumberStatus() {
               </div>
               <div className="pns-hero-info">
                 <div className="pns-hero-titles">
-                  <span className="pns-hero-title">Premium Number Links</span>
+                  <span className="pns-hero-title">Physical number links</span>
                   <span
                     className={`pns-hero-status ${
                       premiumLinksActive
@@ -178,32 +233,43 @@ export default function PhysicalNumberStatus() {
                         : "pns-hero-status--off"
                     }`}
                   >
-                    {premiumLinksActive ? "Active" : "Paused"}
+                    {premiumLinksActive ? "On" : "Paused"}
                   </span>
                 </div>
                 <span className="pns-hero-desc">
                   {premiumLinksActive
-                    ? "Users can purchase premium numbers with links."
-                    : "The “Number with link” option is shown but disabled everywhere."}
+                    ? "Customers can buy numbers with a link in countries that are turned on."
+                    : "Number-with-link purchases are paused for every country."}
                 </span>
               </div>
               <Toggle
                 size="lg"
                 checked={premiumLinksActive}
-                onChange={() => setPremiumLinksActive((v) => !v)}
+                disabled={isSavingMaster}
+                onChange={handleMasterToggle}
               />
             </div>
 
             <div className="pns-countries-head">
               <span className="pns-section-label">Countries</span>
               <span className="pns-summary-chip">
-                {activeCount} of {countries.length} active
+                {activeCount} of {countries.length} available
               </span>
             </div>
 
             {countries.length === 0 ? (
-              <div className="pns-state-row">
-                <span className="pns-state-text">No countries found.</span>
+              <div className="pns-empty">
+                <div className="pns-empty-title">No countries yet</div>
+                <p className="pns-empty-text">
+                  Add the first country to start selling physical numbers there.
+                </p>
+                <button
+                  type="button"
+                  className="pns-save-btn pns-save-btn--dirty"
+                  onClick={openAdd}
+                >
+                  Add country
+                </button>
               </div>
             ) : (
               <div className="pns-country-grid">
@@ -214,11 +280,11 @@ export default function PhysicalNumberStatus() {
                         ? "pns-country-card--on"
                         : "pns-country-card--off"
                     }`}
-                    key={c.countryId}
+                    key={c.id}
                   >
                     <div className="pns-country-top">
                       <span className="pns-country-flag">
-                        {COUNTRY_FLAGS[c.countryId] ?? "🏳️"}
+                        {COUNTRY_FLAGS[c.code] ?? "🏳️"}
                       </span>
                       <span
                         className={`pns-country-pill ${
@@ -227,20 +293,41 @@ export default function PhysicalNumberStatus() {
                             : "pns-country-pill--off"
                         }`}
                       >
-                        {c.physicalLinksActive ? "Active" : "Inactive"}
+                        {c.physicalLinksActive ? "Available" : "Hidden"}
                       </span>
                     </div>
+
                     <span className="pns-country-name">{c.countryName}</span>
-                    <div className="pns-country-foot">
-                      <span className="pns-country-desc">
-                        {c.physicalLinksActive
-                          ? "Link option visible."
-                          : "Link option hidden."}
-                      </span>
-                      <Toggle
-                        checked={c.physicalLinksActive}
-                        onChange={() => toggleCountry(c.countryId)}
-                      />
+                    <span className="pns-country-code">{c.code}</span>
+
+                    <div className="pns-meta">
+                      <div className="pns-meta-item">
+                        <span className="pns-meta-label">Customer price</span>
+                        <span className="pns-meta-value">
+                          {FormatterHelper.formatCurrency(c.sellingPrice)}
+                        </span>
+                      </div>
+                      <div className="pns-meta-item">
+                        <span className="pns-meta-label">Dial code</span>
+                        <span className="pns-meta-value">+{c.phoneCode}</span>
+                      </div>
+                    </div>
+
+                    <div className="pns-country-actions">
+                      <button
+                        type="button"
+                        className="pns-action-btn"
+                        onClick={() => openEdit(c)}
+                      >
+                        Edit
+                      </button>
+                      <button
+                        type="button"
+                        className="pns-action-btn pns-action-btn--danger"
+                        onClick={() => openDelete(c)}
+                      >
+                        Delete
+                      </button>
                     </div>
                   </div>
                 ))}
@@ -249,6 +336,24 @@ export default function PhysicalNumberStatus() {
           </>
         )}
       </div>
+
+      {modal === modalKeys.physicalNumberCountryUpsert && (
+        <UpsertPhysicalNumberCountryModal
+          country={selectedCountry}
+          isLoading={isSubmitting}
+          onClose={closeModal}
+          onConfirm={handleUpsertConfirm}
+        />
+      )}
+
+      {modal === modalKeys.physicalNumberCountryDelete && (
+        <DeletePhysicalNumberCountryModal
+          country={selectedCountry}
+          isLoading={isSubmitting}
+          onClose={closeModal}
+          onConfirm={handleDeleteConfirm}
+        />
+      )}
     </div>
   );
 }

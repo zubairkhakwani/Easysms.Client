@@ -8,6 +8,8 @@ import { getDasboardOverview } from "../../../../services/Dashboard/DashboardSer
 //Helper
 import { FormatterHelper } from "../../../../helper/FormatterHelper";
 import { getAdminProviderLabel } from "../../../../helper/UtilityHelper";
+import { getRolePermissions } from "../../../../services/Auth/AuthService";
+import { Permissions } from "../../../../data/Admin/Static";
 
 //Toaster
 import { errorToast } from "../../../../helper/Toaster";
@@ -37,6 +39,10 @@ const twoWeeks = new Date(
 );
 
 export default function Overview() {
+  const canViewFinancials = getRolePermissions().includes(
+    Permissions.ViewOverviewFinancials,
+  );
+
   //Providers overview
   const [overview, setOverView] = useState([]);
 
@@ -176,222 +182,229 @@ export default function Overview() {
         </div>
       </div>
 
-      <div>
-        <div className="section-header">
-          <span className="section-header-title">
-            Overall Proxies Breakdown
-          </span>
-        </div>
-        <div
-          className={`stats-grid${isOverviewLoading ? " refreshing" : ""}`}
-          style={{ gridTemplateColumns: "repeat(4, 1fr)" }}
-        >
-          <StatCard
-            label="Total Sold"
-            value={FormatterHelper.formatNumber(
-              overview?.totalProxiesSold ?? 0,
-            )}
-            accent="accent-purple"
-          />
-          <StatCard
-            label="Total Revenue"
-            value={FormatterHelper.formatCurrency(
-              overview?.totalProxiesRevenue ?? 0,
-            )}
-            accent="accent-purple"
-          />
-          <StatCard
-            label="Total Cost"
-            value={FormatterHelper.formatCurrency(
-              overview?.totalProxiesCost ?? 0,
-            )}
-            accent="accent-purple"
-          />
-          <StatCard
-            label="Total Profit"
-            value={FormatterHelper.formatCurrency(
-              overview?.totalProxiesRevenue
-                ? overview.totalProxiesRevenue - overview.totalProxiesCost
-                : 0,
-            )}
-            trendUp={true}
-            accent="accent-purple"
-          />
-        </div>
-      </div>
-
-      <div>
-        <div className="section-header">
-          <span className="section-header-title">
-            Overall Temp mails Breakdown
-          </span>
-        </div>
-        <div
-          className={`stats-grid${isOverviewLoading ? " refreshing" : ""}`}
-          style={{ gridTemplateColumns: "repeat(4, 1fr)" }}
-        >
-          <StatCard
-            label="Total Sold"
-            value={FormatterHelper.formatNumber(
-              overview?.totalTempMailSold ?? 0,
-            )}
-            accent="accent-purple"
-          />
-          <StatCard
-            label="Total Revenue"
-            value={FormatterHelper.formatCurrency(
-              overview?.totalTempMailRevenue ?? 0,
-            )}
-            accent="accent-purple"
-          />
-          <StatCard
-            label="Total Cost"
-            value={FormatterHelper.formatCurrency(
-              overview?.totalTempMailCost ?? 0,
-            )}
-            accent="accent-purple"
-          />
-          <StatCard
-            label="Total Profit"
-            value={FormatterHelper.formatCurrency(
-              overview?.totalTempMailRevenue
-                ? overview.totalTempMailRevenue - overview?.totalTempMailCost
-                : 0,
-            )}
-            trendUp={true}
-            accent="accent-purple"
-          />
-        </div>
-      </div>
-
-      <div>
-        <div className="section-header">
-          <span className="section-header-title">
-            Overall Accounts Breakdown
-          </span>
-        </div>
-        <div
-          className={`stats-grid${isOverviewLoading ? " refreshing" : ""}`}
-          style={{ gridTemplateColumns: "repeat(4, 1fr)" }}
-        >
-          <StatCard
-            label="Total Sold"
-            value={FormatterHelper.formatNumber(
-              overview?.totalAccountSold ?? 0,
-            )}
-            accent="accent-purple"
-          />
-          <StatCard
-            label="Total Revenue"
-            value={FormatterHelper.formatCurrency(
-              overview?.totalAccountRevenue ?? 0,
-            )}
-            accent="accent-purple"
-          />
-          <StatCard
-            label="Total Cost"
-            value={FormatterHelper.formatCurrency(
-              overview?.totalAccountCost ?? 0,
-            )}
-            accent="accent-purple"
-          />
-          <StatCard
-            label="Total Profit"
-            value={FormatterHelper.formatCurrency(
-              overview?.totalAccountRevenue
-                ? overview.totalAccountRevenue - overview?.totalAccountCost
-                : 0,
-            )}
-            trendUp={true}
-            accent="accent-purple"
-          />
-        </div>
-      </div>
-
-      <div>
-        <div className="section-header">
-          <span className="section-header-title">
-            Overall Temp Numbers Breakdown
-          </span>
-        </div>
-        <div
-          className={`stats-grid${isOverviewLoading ? " refreshing" : ""}`}
-          style={{ gridTemplateColumns: "repeat(4, 1fr)" }}
-        >
-          <StatCard
-            label="Total Sold"
-            value={FormatterHelper.formatNumber(
-              overview?.totalTempNumberSold ?? 0,
-            )}
-            accent="accent-purple"
-          />
-          <StatCard
-            label="Total Revenue"
-            value={FormatterHelper.formatCurrency(
-              overview?.totalTempNumberRevenue ?? 0,
-            )}
-            accent="accent-purple"
-          />
-          <StatCard
-            label="Total Cost"
-            value={FormatterHelper.formatCurrency(
-              overview?.totalTempNumberCost ?? 0,
-            )}
-            accent="accent-purple"
-          />
-          <StatCard
-            label="Total Profit"
-            value={FormatterHelper.formatCurrency(
-              overview?.totalTempNumberRevenue
-                ? overview.totalTempNumberRevenue -
-                    overview?.totalTempNumberCost
-                : 0,
-            )}
-            trendUp={true}
-            accent="accent-purple"
-          />
-        </div>
-      </div>
-      {overview?.providersOverview?.map((o, i) => (
-        <div key={i + 1}>
-          <div className="section-header">
-            <span className="section-header-title">
-              {" "}
-              {o.provider} Breakdown
-            </span>
+      {canViewFinancials && (
+        <>
+          <div>
+            <div className="section-header">
+              <span className="section-header-title">
+                Overall Proxies Breakdown
+              </span>
+            </div>
+            <div
+              className={`stats-grid${isOverviewLoading ? " refreshing" : ""}`}
+              style={{ gridTemplateColumns: "repeat(4, 1fr)" }}
+            >
+              <StatCard
+                label="Total Sold"
+                value={FormatterHelper.formatNumber(
+                  overview?.totalProxiesSold ?? 0,
+                )}
+                accent="accent-purple"
+              />
+              <StatCard
+                label="Total Revenue"
+                value={FormatterHelper.formatCurrency(
+                  overview?.totalProxiesRevenue ?? 0,
+                )}
+                accent="accent-purple"
+              />
+              <StatCard
+                label="Total Cost"
+                value={FormatterHelper.formatCurrency(
+                  overview?.totalProxiesCost ?? 0,
+                )}
+                accent="accent-purple"
+              />
+              <StatCard
+                label="Total Profit"
+                value={FormatterHelper.formatCurrency(
+                  overview?.totalProxiesRevenue
+                    ? overview.totalProxiesRevenue - overview.totalProxiesCost
+                    : 0,
+                )}
+                trendUp={true}
+                accent="accent-purple"
+              />
+            </div>
           </div>
-          <div
-            className={`stats-grid${isOverviewLoading ? " refreshing" : ""}`}
-            style={{ gridTemplateColumns: "repeat(4, 1fr)" }}
-          >
-            <StatCard
-              label="Total Sold"
-              value={FormatterHelper.formatNumber(o.overview.totalSold)}
-              trendUp={o.overview.totalRevenue < o.overview.totalCost}
-              accent="accent-purple"
-            />
-            <StatCard
-              label="Total Revenue"
-              value={FormatterHelper.formatCurrency(o.overview.totalRevenue)}
-              trendUp={o.overview.totalRevenue > o.overview.totalCost}
-              accent="accent-purple"
-            />
-            <StatCard
-              label="Total Cost"
-              value={FormatterHelper.formatCurrency(o.overview.totalCost)}
-              trendUp={o.overview.totalRevenue < o.overview.totalCost}
-              accent="accent-purple"
-            />
-            <StatCard
-              label="Total Profit"
-              value={FormatterHelper.formatCurrency(
-                o.overview.totalRevenue - o.overview.totalCost,
-              )}
-              accent="accent-purple"
-            />
+
+          <div>
+            <div className="section-header">
+              <span className="section-header-title">
+                Overall Temp mails Breakdown
+              </span>
+            </div>
+            <div
+              className={`stats-grid${isOverviewLoading ? " refreshing" : ""}`}
+              style={{ gridTemplateColumns: "repeat(4, 1fr)" }}
+            >
+              <StatCard
+                label="Total Sold"
+                value={FormatterHelper.formatNumber(
+                  overview?.totalTempMailSold ?? 0,
+                )}
+                accent="accent-purple"
+              />
+              <StatCard
+                label="Total Revenue"
+                value={FormatterHelper.formatCurrency(
+                  overview?.totalTempMailRevenue ?? 0,
+                )}
+                accent="accent-purple"
+              />
+              <StatCard
+                label="Total Cost"
+                value={FormatterHelper.formatCurrency(
+                  overview?.totalTempMailCost ?? 0,
+                )}
+                accent="accent-purple"
+              />
+              <StatCard
+                label="Total Profit"
+                value={FormatterHelper.formatCurrency(
+                  overview?.totalTempMailRevenue
+                    ? overview.totalTempMailRevenue -
+                        overview?.totalTempMailCost
+                    : 0,
+                )}
+                trendUp={true}
+                accent="accent-purple"
+              />
+            </div>
           </div>
-        </div>
-      ))}
+
+          <div>
+            <div className="section-header">
+              <span className="section-header-title">
+                Overall Accounts Breakdown
+              </span>
+            </div>
+            <div
+              className={`stats-grid${isOverviewLoading ? " refreshing" : ""}`}
+              style={{ gridTemplateColumns: "repeat(4, 1fr)" }}
+            >
+              <StatCard
+                label="Total Sold"
+                value={FormatterHelper.formatNumber(
+                  overview?.totalAccountSold ?? 0,
+                )}
+                accent="accent-purple"
+              />
+              <StatCard
+                label="Total Revenue"
+                value={FormatterHelper.formatCurrency(
+                  overview?.totalAccountRevenue ?? 0,
+                )}
+                accent="accent-purple"
+              />
+              <StatCard
+                label="Total Cost"
+                value={FormatterHelper.formatCurrency(
+                  overview?.totalAccountCost ?? 0,
+                )}
+                accent="accent-purple"
+              />
+              <StatCard
+                label="Total Profit"
+                value={FormatterHelper.formatCurrency(
+                  overview?.totalAccountRevenue
+                    ? overview.totalAccountRevenue - overview?.totalAccountCost
+                    : 0,
+                )}
+                trendUp={true}
+                accent="accent-purple"
+              />
+            </div>
+          </div>
+
+          <div>
+            <div className="section-header">
+              <span className="section-header-title">
+                Overall Temp Numbers Breakdown
+              </span>
+            </div>
+            <div
+              className={`stats-grid${isOverviewLoading ? " refreshing" : ""}`}
+              style={{ gridTemplateColumns: "repeat(4, 1fr)" }}
+            >
+              <StatCard
+                label="Total Sold"
+                value={FormatterHelper.formatNumber(
+                  overview?.totalTempNumberSold ?? 0,
+                )}
+                accent="accent-purple"
+              />
+              <StatCard
+                label="Total Revenue"
+                value={FormatterHelper.formatCurrency(
+                  overview?.totalTempNumberRevenue ?? 0,
+                )}
+                accent="accent-purple"
+              />
+              <StatCard
+                label="Total Cost"
+                value={FormatterHelper.formatCurrency(
+                  overview?.totalTempNumberCost ?? 0,
+                )}
+                accent="accent-purple"
+              />
+              <StatCard
+                label="Total Profit"
+                value={FormatterHelper.formatCurrency(
+                  overview?.totalTempNumberRevenue
+                    ? overview.totalTempNumberRevenue -
+                        overview?.totalTempNumberCost
+                    : 0,
+                )}
+                trendUp={true}
+                accent="accent-purple"
+              />
+            </div>
+          </div>
+
+          {overview?.providersOverview?.map((o, i) => (
+            <div key={i + 1}>
+              <div className="section-header">
+                <span className="section-header-title">
+                  {" "}
+                  {o.provider} Breakdown
+                </span>
+              </div>
+              <div
+                className={`stats-grid${isOverviewLoading ? " refreshing" : ""}`}
+                style={{ gridTemplateColumns: "repeat(4, 1fr)" }}
+              >
+                <StatCard
+                  label="Total Sold"
+                  value={FormatterHelper.formatNumber(o.overview.totalSold)}
+                  accent="accent-purple"
+                />
+                <StatCard
+                  label="Total Revenue"
+                  value={FormatterHelper.formatCurrency(
+                    o.overview.totalRevenue,
+                  )}
+                  trendUp={o.overview.totalRevenue > o.overview.totalCost}
+                  accent="accent-purple"
+                />
+                <StatCard
+                  label="Total Cost"
+                  value={FormatterHelper.formatCurrency(o.overview.totalCost)}
+                  trendUp={o.overview.totalRevenue < o.overview.totalCost}
+                  accent="accent-purple"
+                />
+                <StatCard
+                  label="Total Profit"
+                  value={FormatterHelper.formatCurrency(
+                    o.overview.totalRevenue - o.overview.totalCost,
+                  )}
+                  accent="accent-purple"
+                />
+              </div>
+            </div>
+          ))}
+        </>
+      )}
 
       {/* ── Provider Balances — independent of filters ── */}
       <div className="balances-section">

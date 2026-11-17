@@ -6,7 +6,7 @@ import TokenService from "../../services/Token/TokenService";
 
 export const getCurrentUser = () => {
   const token = TokenService.getToken();
-  if (!token) null;
+  if (!token) return null;
 
   try {
     const decoded = jwtDecode(token);

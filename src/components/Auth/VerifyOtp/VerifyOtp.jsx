@@ -3,6 +3,7 @@ import { useNavigate, useLocation, Link } from "react-router-dom";
 
 //Services
 import { resendOtp, verifyOtp } from "../../../services/Auth/AuthService";
+import TurnstileWidget from "../../Shared/Turnstile/TurnstileWidget";
 
 //Toaster
 import { errorToast, successTaost } from "../../../helper/Toaster";
@@ -26,6 +27,8 @@ export default function VerifyOtp() {
   const [loading, setLoading] = useState(false);
   const [timer, setTimer] = useState(RESEND_COOLDOWN);
   const [resending, setResending] = useState(false);
+  const [captchaToken, setCaptchaToken] = useState(null);
+  const [captchaReset, setCaptchaReset] = useState(0);
 
   const inputRefs = useRef([]);
 
@@ -107,6 +110,7 @@ export default function VerifyOtp() {
     try {
       setLoading(true);
       const response = await verifyOtp({
+        email,
         otp,
         verificationPurpose: verificationPurpose.forgotPassword,
       });
@@ -130,11 +134,16 @@ export default function VerifyOtp() {
 
   const handleResend = async () => {
     if (timer > 0 || resending) return;
+    if (!captchaToken) {
+      errorToast("Please complete the captcha before resending.");
+      return;
+    }
     try {
       setResending(true);
       const response = await resendOtp({
         email,
         verificationPurpose: verificationPurpose.forgotPassword,
+        captchaToken,
       });
       if (response.isSuccess) {
         setTimer(RESEND_COOLDOWN);
@@ -145,8 +154,12 @@ export default function VerifyOtp() {
       } else {
         errorToast(response.message);
       }
+      setCaptchaToken(null);
+      setCaptchaReset((n) => n + 1);
     } catch (err) {
       console.error("Resend failed:", err);
+      setCaptchaToken(null);
+      setCaptchaReset((n) => n + 1);
     } finally {
       setResending(false);
     }
@@ -229,13 +242,15 @@ export default function VerifyOtp() {
             ))}
           </div>
 
+          <TurnstileWidget onToken={setCaptchaToken} resetSignal={captchaReset} />
+
           <div className="otp-resend-row">
             Didn't receive it?
             <button
               type="button"
               className="resend-btn"
               onClick={handleResend}
-              disabled={timer > 0 || resending}
+              disabled={timer > 0 || resending || !captchaToken}
             >
               {resending ? "Re-Sending..." : "Resend code"}
             </button>

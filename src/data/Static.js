@@ -1,6 +1,6 @@
 export const TOKEN_KEY = "auth_token";
-export const Base_Url = "https://api.easyotps.com";
-// export const Base_Url = "https://localhost:7265";
+// export const Base_Url = "https://api.easyotps.com";
+export const Base_Url = "https://localhost:7265";
 
 export const services = [
   {
@@ -164,6 +164,9 @@ export const verificationPurpose = {
   forgotPassword: "1",
 };
 
+/** Cloudflare Turnstile site key (public). Secret stays on the API. */
+export const turnstileSiteKey = "0x4AAAAAAF8gAdQlpk4RsdUJ";
+
 export const ContactUsSubjects = [
   {
     value: "1",
@@ -258,6 +261,8 @@ export const modalKeys = {
   referralCommission: "referral-commission",
   physicalNumberActive: "physical-number-active",
   physicalNumberExpiry: "physical-number-expiry",
+  physicalNumberCountryUpsert: "physical-number-country-upsert",
+  physicalNumberCountryDelete: "physical-number-country-delete",
   ipReplacementResolution: "ip-replacement-resolution",
 };
 

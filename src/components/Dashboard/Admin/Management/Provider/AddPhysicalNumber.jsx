@@ -164,7 +164,8 @@ export default function AddPhysicalNumber() {
   }, []);
 
   const selectedCountry = useMemo(
-    () => countries.find((c) => c.countryId === countryId) ?? null,
+    () =>
+      countries.find((c) => String(c.countryId) === String(countryId)) ?? null,
     [countries, countryId],
   );
 
@@ -216,7 +217,7 @@ export default function AddPhysicalNumber() {
       const payload = {
         Numbers: uniqueValidLines.map((l) => l.raw).join("\n"),
         price,
-        countryId,
+        countryId: Number(countryId),
         expiresAt,
       };
       let response = await addPhysical(payload);

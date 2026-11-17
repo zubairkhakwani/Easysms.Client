@@ -309,7 +309,9 @@ export function PhysicalNumbers() {
                   <tr key={r.id}>
                     <td className="ph-col-id">{index + 1}</td>
                     <td className="ph-col-id">{r.id}</td>
-                    <td className="ph-col-id">{r.countryName || r.countryId}</td>
+                    <td className="ph-col-id">
+                      {r.countryName || r.countryCode || r.countryId}
+                    </td>
                     <td className="ph-col-id">{r.number}</td>
                     <td className="ph-col-id">{r.url}</td>
                     <td className="ph-col-id">

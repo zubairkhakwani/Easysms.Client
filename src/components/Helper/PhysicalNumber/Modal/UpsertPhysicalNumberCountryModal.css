@@ -1,0 +1,77 @@
+.pnc-upsert-modal {
+  align-items: stretch;
+  text-align: left;
+  max-width: 520px;
+}
+
+.pnc-upsert-modal .cm-icon-wrap,
+.pnc-upsert-modal .cm-title,
+.pnc-upsert-modal .cm-sub {
+  align-self: center;
+  text-align: center;
+}
+
+.pnc-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  width: 100%;
+  margin-top: var(--space-2);
+}
+
+.pnc-label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: var(--text-xs);
+  font-weight: var(--fw-semibold);
+  color: var(--text-mid);
+}
+
+.pnc-input {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+  color: var(--text-heading);
+  padding: 10px 12px;
+  font-size: var(--text-sm);
+}
+
+.pnc-input:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.pnc-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-3);
+}
+
+.pnc-check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: var(--text-sm);
+  color: var(--text-heading);
+  cursor: pointer;
+  margin-top: 2px;
+}
+
+.pnc-check input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--accent);
+}
+
+.pnc-error {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--text-error, #ff5f7e);
+}
+
+@media (max-width: 520px) {
+  .pnc-row {
+    grid-template-columns: 1fr;
+  }
+}

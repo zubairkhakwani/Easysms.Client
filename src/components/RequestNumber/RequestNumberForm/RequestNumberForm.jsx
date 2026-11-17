@@ -315,8 +315,9 @@ export default function RequestNumberForm({ onNewNumber }) {
 
     const isPhysical = selectedProvider == 3;
     const countryName = isPhysical
-      ? (physicalCountries.find((c) => c.countryId === selectedCountry)
-          ?.countryName ?? "")
+      ? (physicalCountries.find(
+          (c) => String(c.countryId) === String(selectedCountry),
+        )?.countryName ?? "")
       : (countries.find((c) => c.id === selectedCountry)?.name ?? "");
     const serviceName = isPhysical
       ? (selectedService ?? "")
@@ -469,8 +470,9 @@ export default function RequestNumberForm({ onNewNumber }) {
               availability={physicalNumberInfo.count}
               price={physicalNumberInfo.pricePerNumber}
               countryName={
-                physicalCountries.find((c) => c.countryId === selectedCountry)
-                  ?.countryName ?? physicalNumberInfo.countryName
+                physicalCountries.find(
+                  (c) => String(c.countryId) === String(selectedCountry),
+                )?.countryName ?? physicalNumberInfo.countryName
               }
               quantity={quantity}
               setQuantity={setQuantity}

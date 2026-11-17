@@ -3,6 +3,7 @@ import { useNavigate, Link } from "react-router-dom";
 
 //Services
 import { forgotPassword } from "../../../services/Auth/AuthService";
+import TurnstileWidget from "../../Shared/Turnstile/TurnstileWidget";
 
 //Css
 import "./ForgotPassword.css";
@@ -13,6 +14,8 @@ export default function ForgotPassword() {
   const [error, setError] = useState("");
   const [serverError, setServerError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [captchaToken, setCaptchaToken] = useState(null);
+  const [captchaReset, setCaptchaReset] = useState(0);
 
   function validate(value) {
     if (!value) return "Email is required";
@@ -34,10 +37,15 @@ export default function ForgotPassword() {
       return;
     }
 
+    if (!captchaToken) {
+      setServerError("Please complete the captcha verification.");
+      return;
+    }
+
     try {
       setLoading(true);
       setServerError("");
-      const response = await forgotPassword({ email });
+      const response = await forgotPassword({ email, captchaToken });
       let responseMessage = response.message;
       if (response.isSuccess) {
         let responseEmail = response.data.email;
@@ -52,11 +60,15 @@ export default function ForgotPassword() {
         });
       } else {
         setServerError(responseMessage);
+        setCaptchaToken(null);
+        setCaptchaReset((n) => n + 1);
       }
     } catch {
       setServerError(
         "Unable to connect. Please check your connection and try again.",
       );
+      setCaptchaToken(null);
+      setCaptchaReset((n) => n + 1);
     } finally {
       setLoading(false);
     }
@@ -141,7 +153,13 @@ export default function ForgotPassword() {
             )}
           </div>
 
-          <button type="submit" className="fp-btn" disabled={loading}>
+          <TurnstileWidget onToken={setCaptchaToken} resetSignal={captchaReset} />
+
+          <button
+            type="submit"
+            className="fp-btn"
+            disabled={loading || !captchaToken}
+          >
             {loading ? (
               <div className="ph-spinner ph-spinner-thick ph-spinner--light" />
             ) : (

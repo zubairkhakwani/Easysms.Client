@@ -18,7 +18,6 @@ export function ConfigureProviderProfitModal({
     heroSmsTempNumbers: providersProfit[0]?.heroSms_TempNumbers ?? "",
     heroSmsMails: providersProfit[0]?.heroSms_Mails ?? "",
     fiveSim: providersProfit[0]?.fiveSim ?? "",
-    physicalNumbers: providersProfit[0]?.physicalNumbers ?? "",
     proxySellerProfit: providersProfit[0]?.proxySeller_Profit ?? "",
     proxySellerCoupon: providersProfit[0]?.proxySeller_Coupon ?? "",
     smsBowerTempNumbers: providersProfit[0]?.smsBower_TempNumbers ?? "",
@@ -28,7 +27,6 @@ export function ConfigureProviderProfitModal({
     Number(profits.heroSmsTempNumbers) > 0 &&
     Number(profits.heroSmsMails) > 0 &&
     Number(profits.fiveSim) > 0 &&
-    Number(profits.physicalNumbers) > 0 &&
     Number(profits.proxySellerProfit) > 0 &&
     profits.proxySellerCoupon.trim().length > 0 &&
     Number(profits.smsBowerTempNumbers) > 0;
@@ -38,7 +36,6 @@ export function ConfigureProviderProfitModal({
       heroSmsTempNumbers: Number(profits.heroSmsTempNumbers),
       heroSmsMails: Number(profits.heroSmsMails),
       fiveSim: Number(profits.fiveSim),
-      physicalNumbers: Number(profits.physicalNumbers),
       proxySellerProfit: Number(profits.proxySellerProfit),
       proxySellerCoupon: profits.proxySellerCoupon.trim(),
       smsBowerTempNumbers: Number(profits.smsBowerTempNumbers),
@@ -58,10 +55,8 @@ export function ConfigureProviderProfitModal({
         <div className="cpp-modal-title">Configure Provider Profit</div>
 
         <div className="cpp-modal-sub">
-          Set profit percentage and fixed pricing for providers
+          Set profit percentage for providers
         </div>
-
-        {/* HeroSms  Temp Number Profit */}
 
         <label className="cpp-label">HeroSms Temp Number Profit (%)</label>
         <input
@@ -78,8 +73,6 @@ export function ConfigureProviderProfitModal({
           }
         />
 
-        {/* HeroSms  Mail Profit */}
-
         <label className="cpp-label">HeroSms Mails Profit (%)</label>
         <input
           className="cpp-input"
@@ -94,8 +87,6 @@ export function ConfigureProviderProfitModal({
             }))
           }
         />
-
-        {/* Sms Bower  Temp Number Profit */}
 
         <label className="cpp-label">SmsBower TempNumber Profit (%)</label>
         <input
@@ -112,27 +103,7 @@ export function ConfigureProviderProfitModal({
           }
         />
 
-        {/* Physical Numbers */}
-
-        <label className="cpp-label">Physical Numbers Price ($)</label>
-
-        <input
-          className="cpp-input"
-          type="number"
-          min="0"
-          placeholder="Enter fixed price"
-          value={profits.physicalNumbers}
-          onChange={(e) =>
-            setProfits((prev) => ({
-              ...prev,
-              physicalNumbers: e.target.value,
-            }))
-          }
-        />
-
-        {/* Proxy Seller */}
         <label className="cpp-label">Proxy Seller Profit (%)</label>
-
         <input
           className="cpp-input"
           type="number"
@@ -148,7 +119,6 @@ export function ConfigureProviderProfitModal({
         />
 
         <label className="cpp-label">Proxy Seller Coupon</label>
-
         <input
           className="cpp-input"
           type="text"
@@ -162,10 +132,7 @@ export function ConfigureProviderProfitModal({
           }
         />
 
-        {/* FiveSim */}
-
         <label className="cpp-label">FiveSim Profit (%)</label>
-
         <input
           className="cpp-input"
           type="number"
@@ -180,12 +147,9 @@ export function ConfigureProviderProfitModal({
           }
         />
 
-        {/* Preview */}
-
         {(profits.heroSmsTempNumbers ||
           profits.heroSmsMails ||
           profits.fiveSim ||
-          profits.physicalNumbers ||
           profits.smsBowerTempNumbers ||
           profits.proxySellerProfit ||
           profits.proxySellerCoupon) && (
@@ -209,13 +173,6 @@ export function ConfigureProviderProfitModal({
                 %
               </span>
             </div>
-            <div>
-              Physical Numbers:{" "}
-              <span>
-                {FormatterHelper.formatCurrency(profits.physicalNumbers) || 0}
-              </span>
-            </div>
-
             <div>
               Proxy Seller Profit:{" "}
               <span>
