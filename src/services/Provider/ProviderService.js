@@ -92,7 +92,9 @@ export const getProviderPerformance = async ({
 
 export const getPhysicalProviderInfo = async (countryId) => {
   const params = countryId ? `?countryId=${encodeURIComponent(countryId)}` : "";
-  const response = await httpClient.get(`/api/providers/physical-info${params}`);
+  const response = await httpClient.get(
+    `/api/providers/physical-info${params}`,
+  );
   return response.data.data;
 };
 
@@ -195,8 +197,8 @@ export const addPhysicalNumberCountry = async (httpRequest) => {
 };
 
 export const updatePhysicalNumberCountry = async (httpRequest) => {
-  const response = await httpClient.put(
-    "/api/providers/physical-countries",
+  const response = await httpClient.post(
+    `/api/providers/physical-countries/${httpRequest.id}/edit`,
     httpRequest,
   );
   return response.data;
