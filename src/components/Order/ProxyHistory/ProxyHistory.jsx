@@ -187,6 +187,13 @@ export default function ProxyHistory({
         return;
       }
 
+      if (proxy.isUptime) {
+        errorToast(
+          "Uptime proxies can't be renewed. Please buy another proxy.",
+        );
+        return;
+      }
+
       setExtendTarget({
         proxyId: proxy.id,
         proxyType: proxy.proxyType,
