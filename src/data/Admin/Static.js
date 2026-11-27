@@ -12,6 +12,7 @@ export const Permissions = Object.freeze({
   ViewProviderHistory: "ViewProviderHistory",
   ViewUsers: "ViewUsers",
   TopupUserBalance: "TopupUserBalance",
+  CorrectUserBalance: "CorrectUserBalance",
   ViewUserDeposits: "ViewUserDeposits",
   ViewContactUs: "ViewContactUs",
   ManageContactUs: "ManageContactUs",

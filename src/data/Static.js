@@ -352,42 +352,44 @@ export const proxyIssueTypes = [
 export const BalanceCorrectionReasons = [
   {
     displayName: "Incorrect Amount Entry",
+    description: "Entered wrong amount on a previous transaction",
     label: "IncorrectAmountEntry",
     value: "1",
   },
   {
     displayName: "Duplicate Transaction Entry",
+    description: "Same transaction was entered more than once",
     label: "DuplicateTransactionEntry",
     value: "2",
   },
   {
     displayName: "Credited To Wrong User",
+    description: "Amount was credited to the wrong user",
     label: "CreditedToWrongUser",
     value: "3",
   },
   {
     displayName: "Overcharge Correction",
+    description: "User was charged more than the actual service cost",
     label: "OverchargeCorrection",
     value: "4",
   },
   {
     displayName: "Test Entry Reversal",
+    description: "A test/dummy entry was made and needs to be reversed",
     label: "TestEntryReversal",
     value: "5",
   },
   {
     displayName: "Admin Manual Adjustment",
+    description: "General manual correction by admin",
     label: "AdminManualAdjustment",
     value: "6",
   },
   {
     displayName: "Withdraw",
+    description: "General balance withdrawal processed by admin",
     label: "Withdraw",
     value: "7",
-  },
-  {
-    displayName: "Wrong Value",
-    label: "Wronggg",
-    value: "8",
   },
 ];

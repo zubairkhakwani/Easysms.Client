@@ -22,7 +22,19 @@ export const getAll = async (httpRequest) => {
 export const topUpBalance = async (httpRequest) => {
   const response = await httpClient.post(
     `/api/users/${httpRequest.userId}`,
-    httpRequest,
+    { amount: httpRequest.amount },
+  );
+  return response.data;
+};
+
+export const correctUserBalance = async (httpRequest) => {
+  const response = await httpClient.post(
+    `/api/users/${httpRequest.userId}/correction`,
+    {
+      amount: httpRequest.amount,
+      correctionReason: httpRequest.correctionReason,
+      correctionReasonText: httpRequest.correctionReasonText,
+    },
   );
   return response.data;
 };

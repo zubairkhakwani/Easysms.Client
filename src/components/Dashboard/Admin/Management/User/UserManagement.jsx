@@ -11,7 +11,12 @@ import { AuthContext } from "../../../../../context/AuthContext";
 import { useDebouncedValue } from "../../../../../hooks/useDebouncedValue";
 
 //Services
-import { getAll, topUpBalance, commissionWithdraw } from "../../../../../services/User/UserService";
+import {
+  getAll,
+  topUpBalance,
+  correctUserBalance,
+  commissionWithdraw,
+} from "../../../../../services/User/UserService";
 
 //Toaster
 import { successTaost, errorToast } from "../../../../../helper/Toaster";
@@ -22,6 +27,8 @@ import { TopupCurrencyCalculator } from "./TopupCurrencyCalculator";
 //Helper
 import { FormatterHelper } from "../../../../../helper/FormatterHelper";
 import { BalanceCorrectionReasons } from "../../../../../data/Static";
+import { Permissions } from "../../../../../data/Admin/Static";
+import { getRolePermissions } from "../../../../../services/Auth/AuthService";
 
 //Components
 import { AdminPage } from "../../../../Helper/AdminPage/AdminPage";
@@ -37,11 +44,33 @@ import "./UserManagement.css";
 function ActionDropdown({ user, onAction }) {
   const [open, setOpen] = useState(false);
   const close = useCallback(() => setOpen(false), []);
+  const permissions = getRolePermissions();
 
   const items = [
-    { key: "topup", label: "Top Up Balance", icon: "💰", color: "cyan" },
-    { key: "commissionWithdraw", label: "Commission Withdraw", icon: "📤", color: "orange" },
-  ];
+    {
+      key: "topup",
+      label: "Top Up Balance",
+      icon: "💰",
+      color: "cyan",
+      permission: Permissions.TopupUserBalance,
+    },
+    {
+      key: "correction",
+      label: "Correct Balance",
+      icon: "⚖️",
+      color: "orange",
+      permission: Permissions.CorrectUserBalance,
+    },
+    {
+      key: "commissionWithdraw",
+      label: "Commission Withdraw",
+      icon: "📤",
+      color: "orange",
+      permission: Permissions.TopupUserBalance,
+    },
+  ].filter((item) => permissions.includes(item.permission));
+
+  if (items.length === 0) return null;
 
   return (
     <DropdownPortal
@@ -71,29 +100,23 @@ function ActionDropdown({ user, onAction }) {
   );
 }
 
-function TopupModal({ user, isTopUp, onClose, onConfirm }) {
+function TopupModal({ user, isSubmitting, onClose, onConfirm }) {
   const [amount, setAmount] = useState("");
-  const [correctionReason, setCorrectionReason] = useState("");
-  const [correctionReasonText, setCorrectionReasonText] = useState("");
   const [showCalculator, setShowCalculator] = useState(false);
   const presets = [5, 10, 25, 50];
-
-  const isNegative = Number(amount) < 0;
+  const amountNum = Number(amount);
 
   const isConfirmDisabled =
-    isTopUp ||
-    !amount ||
-    Number(amount) === 0 ||
-    (isNegative && !correctionReason) ||
-    (isNegative && correctionReasonText.trim().length < 15);
+    isSubmitting || !amount || !Number.isFinite(amountNum) || amountNum <= 0;
 
   const handleConfirm = () => {
-    onConfirm(
-      user.id,
-      Number(amount),
-      isNegative ? correctionReason : null,
-      isNegative ? correctionReasonText : null,
-    );
+    onConfirm(user.id, amountNum);
+  };
+
+  const handleAmountChange = (value) => {
+    if (value === "" || value === "." || /^\d*\.?\d*$/.test(value)) {
+      setAmount(value);
+    }
   };
 
   return (
@@ -146,7 +169,7 @@ function TopupModal({ user, isTopUp, onClose, onConfirm }) {
         )}
 
         <label className="um-label">
-          Custom Amount ($) <span className="required">*</span>
+          Amount ($) <span className="required">*</span>
         </label>
         <input
           className="um-input"
@@ -154,70 +177,18 @@ function TopupModal({ user, isTopUp, onClose, onConfirm }) {
           inputMode="decimal"
           placeholder="0.00"
           value={amount}
-          onChange={(e) => setAmount(e.target.value)}
+          onChange={(e) => handleAmountChange(e.target.value)}
         />
+        <p className="um-modal-hint">
+          Top up only adds funds. Use <strong>Correct Balance</strong> to add or
+          deduct with a reason.
+        </p>
 
-        {/* Negative entry fields — only shown when amount is negative */}
-        {isNegative && (
-          <>
-            <label className="um-label">
-              Correction Reason <span className="required">*</span>
-            </label>
-            <SearchableSelect
-              className="um-input"
-              value={correctionReason}
-              onChange={setCorrectionReason}
-              placeholder="Select a reason"
-              options={BalanceCorrectionReasons.map((reason) => ({
-                value: reason.value,
-                label: reason.displayName,
-              }))}
-            />
-
-            <label className="um-label">
-              Explain in your own words:{" "}
-              <span className="um-char-hint">
-                {correctionReasonText.trim().length} / 15 min{" "}
-                <span className="required">*</span>
-              </span>
-            </label>
-            <textarea
-              className="um-input"
-              placeholder="Describe why this deduction is being made..."
-              value={correctionReasonText}
-              onChange={(e) => setCorrectionReasonText(e.target.value)}
-              rows={3}
-            />
-            {correctionReasonText.trim().length > 0 &&
-              correctionReasonText.trim().length < 15 && (
-                <span className="error-msg">
-                  <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
-                    <circle
-                      cx="6"
-                      cy="6"
-                      r="5.25"
-                      stroke="#ff5f7e"
-                      strokeWidth="1.5"
-                    />
-                    <path
-                      d="M6 3.5v3"
-                      stroke="#ff5f7e"
-                      strokeWidth="1.5"
-                      strokeLinecap="round"
-                    />
-                    <circle cx="6" cy="8.25" r="0.6" fill="#ff5f7e" />
-                  </svg>
-                  Please enter at least 15 characters.
-                </span>
-              )}
-          </>
-        )}
-
-        {amount && Number(amount) !== 0 && (
+        {amount && amountNum > 0 && (
           <p className="um-new-balance">
             New balance will be{" "}
             <span>
-              {FormatterHelper.formatCurrency(user.balance + Number(amount))}
+              {FormatterHelper.formatCurrency(user.balance + amountNum)}
             </span>
           </p>
         )}
@@ -227,17 +198,168 @@ function TopupModal({ user, isTopUp, onClose, onConfirm }) {
             Cancel
           </button>
           <button
-            className={`um-btn ${!isTopUp ? "primary" : ""}`}
+            className={`um-btn ${!isSubmitting ? "primary" : ""}`}
             disabled={isConfirmDisabled}
             onClick={handleConfirm}
           >
-            {isTopUp ? (
+            {isSubmitting ? (
+              <div className="ph-spinner" />
+            ) : (
+              <span>💰 Add ${amount || "0"}</span>
+            )}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function CorrectionModal({ user, isSubmitting, onClose, onConfirm }) {
+  const [amount, setAmount] = useState("");
+  const [correctionReason, setCorrectionReason] = useState("");
+  const [correctionReasonText, setCorrectionReasonText] = useState("");
+  const amountNum = Number(amount);
+  const isCredit = Number.isFinite(amountNum) && amountNum > 0;
+  const isDebit = Number.isFinite(amountNum) && amountNum < 0;
+  const selectedReason = BalanceCorrectionReasons.find(
+    (r) => r.value === correctionReason,
+  );
+
+  const isConfirmDisabled =
+    isSubmitting ||
+    !amount ||
+    !Number.isFinite(amountNum) ||
+    amountNum === 0 ||
+    !correctionReason ||
+    correctionReasonText.trim().length < 15;
+
+  const handleConfirm = () => {
+    onConfirm(user.id, amountNum, correctionReason, correctionReasonText.trim());
+  };
+
+  const handleAmountChange = (value) => {
+    if (value === "" || value === "-" || value === "." || /^-?\d*\.?\d*$/.test(value)) {
+      setAmount(value);
+    }
+  };
+
+  return (
+    <div className="um-overlay">
+      <div className="um-modal" onClick={(e) => e.stopPropagation()}>
+        <button className="um-close-btn" onClick={onClose}>
+          ✕
+        </button>
+        <div className="um-modal-title">Correct Balance</div>
+        <div className="um-modal-sub">{user.name}</div>
+
+        <div className="um-topup-display">
+          <div>
+            <div className="um-topup-balance-label">Current Balance</div>
+            <div className="um-topup-balance-val">
+              {FormatterHelper.formatCurrency(user.balance)}
+            </div>
+          </div>
+          <span style={{ fontSize: "1.5rem" }}>⚖️</span>
+        </div>
+
+        <p className="um-modal-hint">
+          Enter a <strong>positive</strong> amount to add money, or a{" "}
+          <strong>negative</strong> amount to deduct money from this user.
+        </p>
+
+        <label className="um-label">
+          Correction Amount ($) <span className="required">*</span>
+        </label>
+        <input
+          className="um-input"
+          type="text"
+          inputMode="decimal"
+          placeholder="e.g. 5 or -5"
+          value={amount}
+          onChange={(e) => handleAmountChange(e.target.value)}
+        />
+
+        {isCredit && (
+          <p className="um-effect um-effect--credit">
+            This will <strong>add</strong>{" "}
+            {FormatterHelper.formatCurrency(amountNum)} to the user’s balance.
+          </p>
+        )}
+        {isDebit && (
+          <p className="um-effect um-effect--debit">
+            This will <strong>deduct</strong>{" "}
+            {FormatterHelper.formatCurrency(Math.abs(amountNum))} from the user’s
+            balance.
+          </p>
+        )}
+
+        <label className="um-label">
+          Correction Reason <span className="required">*</span>
+        </label>
+        <SearchableSelect
+          className="um-input"
+          value={correctionReason}
+          onChange={setCorrectionReason}
+          placeholder="Select a reason"
+          options={BalanceCorrectionReasons.map((reason) => ({
+            value: reason.value,
+            label: reason.displayName,
+          }))}
+        />
+        {selectedReason?.description ? (
+          <p className="um-modal-hint">{selectedReason.description}</p>
+        ) : null}
+
+        <label className="um-label">
+          Explain in your own words:{" "}
+          <span className="um-char-hint">
+            {correctionReasonText.trim().length} / 15 min{" "}
+            <span className="required">*</span>
+          </span>
+        </label>
+        <textarea
+          className="um-input"
+          placeholder={
+            isDebit
+              ? "Describe why this deduction is being made..."
+              : "Describe why this credit is being made..."
+          }
+          value={correctionReasonText}
+          onChange={(e) => setCorrectionReasonText(e.target.value)}
+          rows={3}
+        />
+        {correctionReasonText.trim().length > 0 &&
+          correctionReasonText.trim().length < 15 && (
+            <span className="error-msg">
+              Please enter at least 15 characters.
+            </span>
+          )}
+
+        {amount && amountNum !== 0 && Number.isFinite(amountNum) && (
+          <p className="um-new-balance">
+            New balance will be{" "}
+            <span>
+              {FormatterHelper.formatCurrency(user.balance + amountNum)}
+            </span>
+          </p>
+        )}
+
+        <div className="um-modal-actions">
+          <button className="um-btn ghost" onClick={onClose}>
+            Cancel
+          </button>
+          <button
+            className={`um-btn ${!isSubmitting ? "primary" : ""}`}
+            disabled={isConfirmDisabled}
+            onClick={handleConfirm}
+          >
+            {isSubmitting ? (
               <div className="ph-spinner" />
             ) : (
               <span>
-                {isNegative
-                  ? `⚠️ Deduct $${Math.abs(Number(amount)) || "0"}`
-                  : `💰 Add $${amount || "0"}`}
+                {isDebit
+                  ? `⚠️ Deduct $${Math.abs(amountNum) || "0"}`
+                  : `➕ Credit $${amount || "0"}`}
               </span>
             )}
           </button>
@@ -354,6 +476,7 @@ export default function UserManagement() {
   //Modal
   const [modal, setModal] = useState(null);
   const [isTopup, setIsTopUp] = useState(false);
+  const [isCorrecting, setIsCorrecting] = useState(false);
   const [isCommissionWithdrawing, setIsCommissionWithdrawing] = useState(false);
 
   //Loading
@@ -495,34 +618,49 @@ export default function UserManagement() {
     }
   };
 
-  const handleTopup = async (
+  const handleTopup = async (userId, amount) => {
+    setIsTopUp(true);
+    try {
+      const response = await topUpBalance({ userId, amount });
+      if (response.isSuccess) {
+        successTaost(response.message);
+        closeModal();
+        handleOnSuccessTopup(userId, amount);
+      } else {
+        errorToast(response.message);
+      }
+    } catch {
+      errorToast("Failed to top up balance.");
+    } finally {
+      setIsTopUp(false);
+    }
+  };
+
+  const handleCorrection = async (
     userId,
     amount,
     correctionReason,
     correctionReasonText,
   ) => {
-    setIsTopUp(true);
-    let payLoad = {
-      userId,
-      amount,
-      correctionReason,
-      correctionReasonText,
-    };
+    setIsCorrecting(true);
     try {
-      var response = await topUpBalance(payLoad);
-
-      var responseMessage = response.message;
+      const response = await correctUserBalance({
+        userId,
+        amount,
+        correctionReason,
+        correctionReasonText,
+      });
       if (response.isSuccess) {
-        successTaost(responseMessage);
+        successTaost(response.message);
         closeModal();
         handleOnSuccessTopup(userId, amount);
       } else {
-        errorToast(responseMessage);
+        errorToast(response.message);
       }
     } catch {
-      errorToast("Failed to perform operation.");
+      errorToast("Failed to apply balance correction.");
     } finally {
-      setIsTopUp(false);
+      setIsCorrecting(false);
     }
   };
 
@@ -787,9 +925,18 @@ export default function UserManagement() {
       {modal?.type === "topup" && (
         <TopupModal
           user={modal.user}
-          isTopUp={isTopup}
+          isSubmitting={isTopup}
           onClose={closeModal}
           onConfirm={handleTopup}
+        />
+      )}
+
+      {modal?.type === "correction" && (
+        <CorrectionModal
+          user={modal.user}
+          isSubmitting={isCorrecting}
+          onClose={closeModal}
+          onConfirm={handleCorrection}
         />
       )}
 
