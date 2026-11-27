@@ -259,7 +259,11 @@ export function ProxyOrderGroup({
                     </td>
                     {showActions && (
                       <td className="map__td">
-                        <ProxyActionDropdown id={item.id} onAction={onAction} />
+                        <ProxyActionDropdown
+                          id={item.id}
+                          onAction={onAction}
+                          canExtend={!item.isUptime}
+                        />
                       </td>
                     )}
                   </tr>
